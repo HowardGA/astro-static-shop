@@ -1,0 +1,110 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+---
+
+<BaseLayout title="Your Shopping Cart">
+  <h1 class="text-3xl font-bold text-slate-900">Shopping Cart</h1>
+
+  <div class="mt-8 grid grid-cols-1 gap-12 lg:grid-cols-12">
+    <section class="lg:col-span-8">
+      <div id="cart-items" class="space-y-6">
+        <p class="text-slate-500">Loading your cart...</p>
+      </div>
+    </section>
+
+    <section class="rounded-2xl bg-slate-50 p-6 lg:col-span-4 h-fit sticky top-24">
+    
+      <div class="mt-6 space-y-4">
+       
+        <div class="flex justify-between border-t border-slate-200 pt-4 text-lg font-bold text-slate-900">
+          <span>Total</span>
+          <span id="total">$0.00</span>
+        </div>
+      </div>
+      <button class="mt-8 w-full rounded-full bg-indigo-600 py-4 font-bold text-white hover:bg-indigo-700 transition-colors">
+        Checkout
+      </button>
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  import type { CartItem } from "../../interface/api.response";
+
+  function renderCart() {
+    const container = document.querySelector('#cart-items')!;
+    const totalEl = document.querySelector('#total')!;
+    
+    const cart: CartItem[] = JSON.parse(localStorage.getItem('cart') || '[]');
+
+    if (cart.length === 0) {
+      container.innerHTML = `<p class="text-center py-20 text-slate-500">Your cart is empty.</p>`;
+      totalEl.textContent='$0.00';
+      return;
+    }
+
+    container.innerHTML = cart.map(item => `
+      <div class="flex items-center gap-6 border-b border-slate-100 pb-6" data-id="${item.id}">
+        <img src="${item.image}" alt="${item.title}" class="h-24 w-24 object-contain rounded-lg bg-white p-2 shadow-sm" style="view-transition-name: img-${item.id};"/>
+        <div class="flex-1">
+          <h3 class="font-semibold text-slate-900">${item.title}</h3>
+          <p class="text-indigo-600 font-bold">$${item.price}</p>
+          
+          <div class="mt-4 flex items-center gap-4">
+            <div class="flex items-center border border-slate-200 rounded-full px-2">
+              <button class="qty-btn dec p-2 hover:text-indigo-600" data-id="${item.id}">−</button>
+              <span class="w-8 text-center font-medium">${item.quantity}</span>
+              <button class="qty-btn inc p-2 hover:text-indigo-600" data-id="${item.id}">+</button>
+            </div>
+            <button class="remove-btn text-xs text-red-500 hover:underline" data-id="${item.id}">Remove</button>
+          </div>
+        </div>
+        <p class="font-bold text-slate-900">$${(item.price * item.quantity).toFixed(2)}</p>
+      </div>
+    `).join('');
+
+    const total = cart.reduce((acc, item) => acc + (item.price * item.quantity), 0);
+    totalEl.textContent = `$${total.toFixed(2)}`;
+
+    setupListeners();
+  }
+
+    function setupListeners() {
+        document.querySelectorAll('.qty-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+            const id = Number((e.target as HTMLButtonElement).dataset.id);
+            const isInc = (e.target as HTMLButtonElement).classList.contains('inc');
+            updateQty(id, isInc ? 1 : -1);
+            });
+    });
+
+    document.querySelectorAll('.remove-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const id = Number((e.target as HTMLButtonElement).dataset.id);
+            removeItem(id);
+      });
+    });
+  }
+
+    function updateQty(id: number, change: number) {
+        let cart: CartItem[] = JSON.parse(localStorage.getItem('cart') || '[]');
+        const item = cart.find(i => i.id === id);
+        if (item) {
+            item.quantity += change;
+            if (item.quantity <= 0) return removeItem(id);
+            localStorage.setItem('cart', JSON.stringify(cart));
+            renderCart();
+            window.dispatchEvent(new Event('cart-updated', { bubbles: true }));
+        }
+    }
+
+    function removeItem(id: number) {
+        let cart: CartItem[] = JSON.parse(localStorage.getItem('cart') || '[]');
+        cart = cart.filter(i => i.id !== id);
+        localStorage.setItem('cart', JSON.stringify(cart));
+        renderCart();
+        window.dispatchEvent(new Event('cart-updated', { bubbles: true }));
+    }
+
+  document.addEventListener('astro:page-load', renderCart);
+</script>

@@ -1,17 +1,33 @@
 ---
+import ProductsGrid from "../components/ProductsGrid.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { fetchProducts, fetchCategories } from "../utils/api";
 
+const products = await fetchProducts();
+const categories = await fetchCategories();
 ---
+<BaseLayout title="Product Catalog">
+    <div class="mb-10 space-y-6">
+        <div>
+            <h1 class="text-3xl font-bold text-slate-900">All Products</h1>
+            <p class="text-slate-500 text-sm">Discover our full collection.</p>
+        </div>
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+        <div class="flex flex-wrap gap-2">
+            <a href="/" class="px-4 py-2 rounded-full text-sm font-medium bg-indigo-600 text-white shadow-md shadow-indigo-200">
+                All
+            </a>
+
+            {categories.map(cat => (
+                <a 
+                    href={`/category/${cat.toLowerCase().replace(/\s+/g, '-')}`} 
+                    class="px-4 py-2 rounded-full border border-slate-200 bg-white text-slate-600 hover:border-indigo-400 transition-all"
+                >
+                    {cat}
+                </a>
+            ))}
+        </div>
+    </div>
+
+    <ProductsGrid products={products}/>
+</BaseLayout>

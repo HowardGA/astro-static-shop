@@ -1,0 +1,122 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { fetchProducts } from '../../utils/api';
+
+export async function getStaticPaths() {
+  const products = await fetchProducts();
+
+  return products.map((product) => ({
+    params: { id: product.id.toString() },
+    props: { product },
+  }));
+}
+
+const { product } = Astro.props;
+---
+
+<BaseLayout title={product.title}>
+  <div class="grid grid-cols-1 gap-12 lg:grid-cols-2 py-12">
+    
+    <div class="flex items-center justify-center rounded-3xl bg-white p-8 shadow-sm ring-1 ring-slate-200/50">
+      <img 
+        src={product.image} 
+        alt={product.title} 
+        transition:name={`img-${product.id}`}
+        class="max-h-[500px] w-auto object-contain transition-transform duration-500 hover:scale-105"
+      />
+    </div>
+
+    <div class="flex flex-col">
+      <span class="mb-4 w-fit rounded-full bg-indigo-100 px-3 py-1 text-xs font-bold uppercase tracking-widest text-indigo-700">
+        {product.category}
+      </span>
+
+      <h1 class="text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl">
+        {product.title}
+      </h1>
+
+      <div class="mt-6 flex items-center gap-4">
+        <div class="flex items-center">
+          {[...Array(5)].map((_, i) => (
+            <span class={i < Math.floor(product.rating.rate) ? "text-amber-400" : "text-slate-200"}>
+              ★
+            </span>
+          ))}
+        </div>
+        <p class="text-sm font-medium text-slate-500">
+          {product.rating.rate} <span class="mx-1 text-slate-300">|</span> {product.rating.count} reviews
+        </p>
+      </div>
+
+      <p class="mt-10 text-3xl font-bold text-slate-900">
+        ${product.price}
+      </p>
+
+      <div class="mt-8 border-t border-slate-100 pt-8">
+        <h3 class="text-sm font-bold uppercase tracking-wide text-slate-900">Description</h3>
+        <p class="mt-4 text-lg leading-relaxed text-slate-600">
+          {product.description}
+        </p>
+      </div>
+
+      <div class="mt-12 flex flex-col gap-4 sm:flex-row">
+        <button id="addToCart" data-product={JSON.stringify(product)} class="flex-1 rounded-full bg-indigo-600 px-8 py-4 text-center text-sm font-bold text-white transition-all hover:bg-indigo-700 hover:shadow-lg active:scale-95">
+          Add to Cart
+        </button>
+        <button class="flex-1 rounded-full border border-slate-200 bg-white px-8 py-4 text-center text-sm font-bold text-slate-900 transition-all hover:bg-slate-50 active:scale-95">
+          Save to Wishlist
+        </button>
+      </div>
+    </div>
+
+  </div>
+</BaseLayout>
+
+<script>
+  import type { Product, CartItem } from "../../interface/api.response";
+
+  function initCart() {
+    const btn = document.querySelector('#addToCart') as HTMLButtonElement;
+    if (!btn) return;
+
+    const product = JSON.parse(btn.dataset.product!) as Product;
+
+    const getCart = (): CartItem[] => JSON.parse(localStorage.getItem('cart') || '[]');
+
+    const updateButtonUI = () => {
+      const cart = getCart();
+      const isInCart = cart.some((item) => item.id === product.id);
+      if (isInCart) {
+        btn.textContent = 'Added to Cart ✓';
+        btn.classList.replace('bg-indigo-600', 'bg-emerald-600');
+        btn.disabled = true; 
+      }
+    };
+
+    updateButtonUI();
+
+    btn.addEventListener('click', () => {
+      const cart = getCart();
+      const existingItem = cart.find((item) => item.id === product.id);
+
+      if (existingItem) {
+        existingItem.quantity += 1;
+      } else {
+        const newItem: CartItem = {
+          id: product.id,
+          title: product.title,
+          price: product.price,
+          image: product.image,
+          quantity: 1
+        };
+        cart.push(newItem);
+      }
+
+      localStorage.setItem('cart', JSON.stringify(cart));
+      updateButtonUI();
+      window.dispatchEvent(new Event('cart-updated'));
+    });
+  }
+
+  document.addEventListener('astro:page-load', initCart);
+</script>

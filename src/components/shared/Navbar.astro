@@ -1,0 +1,70 @@
+---
+const navItems = [
+  { name: 'Products', href: '/' },
+  { name: 'Shopping Cart', href: '/cart' },
+];
+---
+
+<nav class="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/80 backdrop-blur-md">
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div class="flex h-16 items-center justify-between">
+      
+      <div class="flex flex-shrink-0 items-center">
+        <a href="/" class="text-xl font-bold tracking-tight text-indigo-600 hover:opacity-90">
+          FakeItems<span class="text-slate-900">.</span>
+        </a>
+      </div>
+
+      <div class="flex gap-8">
+        {navItems.map((item) => (
+          <a
+            href={item.href}
+            class="text-sm font-medium text-slate-600 transition-colors hover:text-indigo-600"
+          >
+            {item.name}
+          </a>
+        ))}
+      </div>
+
+      <div class="flex items-center">
+        <button class="relative rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-500">
+          <span class="sr-only">View cart</span>
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+          <span id="cart-number" class="absolute right-0 top-0 flex h-4 w-4 items-center justify-center rounded-full bg-indigo-600 text-[10px] font-bold text-white">
+            0
+          </span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+</nav>
+
+<script>
+  import type { CartItem } from "../../interface/api.response";
+
+  const updateCartNumber = () => {
+    const cartNumber = document.querySelector('#cart-number') as HTMLElement;
+    if (!cartNumber) return;
+
+    const cart: CartItem[] = JSON.parse(localStorage.getItem('cart') || '[]');
+    const totalItems = cart.reduce((acc, item) => acc + item.quantity, 0);
+
+    cartNumber.textContent = totalItems.toString();
+    cartNumber.classList.toggle('hidden', totalItems === 0);
+
+    cartNumber.animate([
+      { transform: 'scale(1)' },
+      { transform: 'scale(1.4)', backgroundColor: '#4f46e5' },
+      { transform: 'scale(1)' }
+    ], {
+      duration: 300,
+      easing: 'ease-out'
+    });
+  }
+
+  window.addEventListener('cart-updated', updateCartNumber);
+  document.addEventListener('astro:page-load', updateCartNumber);
+</script>
